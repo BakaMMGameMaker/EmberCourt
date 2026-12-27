@@ -10,6 +10,21 @@ public partial class Pose : AnimatedSprite2D
     {
         fighter = GetParent<Fighter>();
         fighter.State.Subscribe(PlayMotion).AddTo(this);
+        fighter.Hp.Skip(1).Subscribe(ReactToHit).AddTo(this);
+    }
+
+    void ReactToHit(int hp)
+    {
+        if (hp == Fighter.MaxHp)
+        {
+            SelfModulate = Colors.White;
+            return;
+        }
+        SelfModulate = new Color(2, 1.6f, 1.3f);
+        var recoil = CreateTween().SetParallel();
+        recoil.TweenProperty(this, "self_modulate", new Color(1, 1, 1, hp == 0 ? .35f : 1f), .18);
+        Rotation = FlipH ? .16f : -.16f;
+        recoil.TweenProperty(this, "rotation", 0f, .25).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
     }
 
     void PlayMotion(Motion motion)
@@ -22,9 +37,7 @@ public partial class Pose : AnimatedSprite2D
 
     public override void _Process(double delta)
     {
-        // 停下后保留最后的朝向。
-        if (fighter.Velocity.X != 0)
-            FlipH = fighter.Velocity.X < 0;
+        if (!fighter.IsDummy) FlipH = fighter.Facing < 0;
 
         if (fighter.State.CurrentValue == Motion.Idle)
         {

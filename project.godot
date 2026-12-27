@@ -30,6 +30,11 @@ project/assembly_name="EmberCourt"
 
 [input]
 
+attack={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
+
 left={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,

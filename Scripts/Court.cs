@@ -7,6 +7,7 @@ public partial class Court : Node2D
     readonly SystemFont font = new() { FontNames = ["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC"], FontWeight = 600 };
     readonly SystemFont title = new() { FontNames = ["KaiTi","STKaiti","Microsoft YaHei"], FontWeight = 700 };
     static readonly Color Gold = new("ffe1aa");
+    Pose dummy = null!;
     float time;
 
     public override void _Ready()
@@ -15,6 +16,13 @@ public partial class Court : Node2D
         hud = GetNode<Node2D>("Hud");
         shadow = GetNode<Node2D>("Shadow");
         hud.Draw += Paint;
+        dummy = GetNode<Pose>("Dummy/Pose");
+        DrawShadow(shadow);
+        DrawShadow(GetNode<Node2D>("DummyShadow"));
+    }
+
+    static void DrawShadow(Node2D shadow)
+    {
         shadow.Draw += () => {
             shadow.DrawSetTransform(Vector2.Zero,0,new Vector2(1,.16f));
             for (int i=1; i<=10; i++)
@@ -24,6 +32,7 @@ public partial class Court : Node2D
 
     public override void _Process(double delta)
     {
+        dummy.FlipH = hero.Position.X < dummy.GetParent<Fighter>().Position.X;
         time += (float)delta;
         shadow.Position = shadow.Position with { X = hero.Position.X };
         shadow.Scale = Vector2.One * Mathf.Clamp(1-(626-hero.Position.Y)/360, .45f,1);
@@ -55,8 +64,8 @@ public partial class Court : Node2D
             hud.DrawCircle(Vector2.Zero,3+i%4,new Color(1,.67f,.84f,.7f),true,-1,true);
         }
         hud.DrawSetTransform(Vector2.Zero);
-        Write("醋意燎原",34,64,42,Gold,true);
-        Write("月下演武   /   练习场  01",40,97,17,Colors.White);
-        Write("A   D    移动      /      K   或   空格    跳跃      /      R    重置",410,692,18,Gold);
+        Write("醋意燎原",568,55,36,Gold,true);
+        Write("月下演武",604,84,17,Colors.White);
+        Write("A   D    移动      /      J    甩尾      /      K   或   空格    跳跃      /      R    重置",347,692,18,Gold);
     }
 }

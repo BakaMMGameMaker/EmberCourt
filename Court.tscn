@@ -7,12 +7,26 @@
 [ext_resource type="Texture2D" path="res://art/dragon/run_1.png" id="run_1"]
 [ext_resource type="Texture2D" path="res://art/dragon/run_2.png" id="run_2"]
 [ext_resource type="Texture2D" path="res://art/dragon/run_3.png" id="run_3"]
+[ext_resource type="Texture2D" path="res://art/dragon/tail_1.png" id="tail1"]
+[ext_resource type="Texture2D" path="res://art/dragon/tail_2.png" id="tail2"]
+[ext_resource type="Texture2D" path="res://art/dragon/tail_3.png" id="tail3"]
+[ext_resource type="Texture2D" path="res://art/dragon/tail_4.png" id="tail4"]
+[ext_resource type="Script" path="res://Scripts/LifeBars.cs" id="bars"]
 [ext_resource type="Script" path="res://Scripts/Pose.cs" id="pose"]
 [ext_resource type="Script" path="res://Scripts/Fighter.cs" id="3"]
 [ext_resource type="Script" path="res://Scripts/Court.cs" id="4"]
 
 [sub_resource type="SpriteFrames" id="motions"]
 animations = [{
+"frames": [
+{"duration": 8.0, "texture": ExtResource("tail1")},
+{"duration": 6.0, "texture": ExtResource("tail2")},
+{"duration": 6.0, "texture": ExtResource("tail3")},
+{"duration": 8.0, "texture": ExtResource("tail4")}],
+"loop": false,
+"name": &"Tail",
+"speed": 60.0
+}, {
 "frames": [{"duration": 1.0, "texture": ExtResource("idle")}],
 "loop": true,
 "name": &"Idle",
@@ -59,10 +73,11 @@ position = Vector2(640, 666)
 shape = SubResource("floor")
 
 [node name="Shadow" type="Node2D" parent="."]
-position = Vector2(640, 626)
+position = Vector2(535, 626)
 
 [node name="Dragon" type="CharacterBody2D" parent="."]
-position = Vector2(640, 626)
+position = Vector2(535, 626)
+collision_mask = 3
 script = ExtResource("3")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Dragon"]
@@ -75,6 +90,31 @@ offset = Vector2(0, -224)
 sprite_frames = SubResource("motions")
 animation = &"Idle"
 script = ExtResource("pose")
+
+[node name="DummyShadow" type="Node2D" parent="."]
+position = Vector2(745, 626)
+
+
+[node name="Dummy" type="CharacterBody2D" parent="."]
+position = Vector2(745, 626)
+collision_layer = 2
+script = ExtResource("3")
+IsDummy = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Dummy"]
+position = Vector2(0, -85)
+shape = SubResource("body")
+
+[node name="Pose" type="AnimatedSprite2D" parent="Dummy"]
+modulate = Color(1, 0.76, 0.86, 1)
+scale = Vector2(0.44, 0.44)
+offset = Vector2(0, -224)
+sprite_frames = SubResource("motions")
+animation = &"Idle"
+flip_h = true
+script = ExtResource("pose")
+
 [node name="Hud" type="Node2D" parent="."]
 
-
+[node name="LifeBars" type="Node2D" parent="."]
+script = ExtResource("bars")
