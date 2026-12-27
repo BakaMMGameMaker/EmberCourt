@@ -59,6 +59,7 @@ height = 170.0
 
 [node name="Court" type="Node2D"]
 script = ExtResource("4")
+IsTraining = true
 
 [node name="Moon" type="TextureRect" parent="."]
 offset_right = 1280.0
@@ -77,6 +78,7 @@ position = Vector2(535, 626)
 
 [node name="Dragon" type="CharacterBody2D" parent="."]
 position = Vector2(535, 626)
+collision_layer = 2
 collision_mask = 3
 script = ExtResource("3")
 
@@ -91,21 +93,23 @@ sprite_frames = SubResource("motions")
 animation = &"Idle"
 script = ExtResource("pose")
 
-[node name="DummyShadow" type="Node2D" parent="."]
+[node name="P2Shadow" type="Node2D" parent="."]
 position = Vector2(745, 626)
 
 
-[node name="Dummy" type="CharacterBody2D" parent="."]
+[node name="P2" type="CharacterBody2D" parent="."]
 position = Vector2(745, 626)
 collision_layer = 2
+collision_mask = 3
 script = ExtResource("3")
-IsDummy = true
+InputEnabled = false
+StartFacingLeft = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Dummy"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="P2"]
 position = Vector2(0, -85)
 shape = SubResource("body")
 
-[node name="Pose" type="AnimatedSprite2D" parent="Dummy"]
+[node name="Pose" type="AnimatedSprite2D" parent="P2"]
 modulate = Color(1, 0.76, 0.86, 1)
 scale = Vector2(0.44, 0.44)
 offset = Vector2(0, -224)

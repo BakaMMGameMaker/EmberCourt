@@ -5,16 +5,20 @@ using R3;
 public partial class Smoke : Node
 {
     Fighter player = null!;
-    Fighter dummy = null!;
+    Fighter p2 = null!;
     int frame, changes, hpChanges;
+    LifeBars bars = null!;
+    Pose p2Pose = null!;
     Vector2 stopped;
     Pose pose = null!;
     bool fell;
     public override void _Ready()
     {
         player = GetNode<Fighter>("Court/Dragon");
-        dummy = GetNode<Fighter>("Court/Dummy");
-        dummy.Hp.Skip(1).Subscribe(_ => hpChanges++).AddTo(this);
+        p2 = GetNode<Fighter>("Court/P2");
+        bars = GetNode<LifeBars>("Court/LifeBars");
+        p2Pose = p2.GetNode<Pose>("Pose");
+        p2.Hp.Skip(1).Subscribe(_ => hpChanges++).AddTo(this);
         pose = player.GetNode<Pose>("Pose");
         player.State.Skip(1).Subscribe(_ => changes++).AddTo(this);
         ProcessPhysicsPriority = 10;
@@ -33,6 +37,9 @@ public partial class Smoke : Node
             if (player.IsInsideTree() && pose.Animation.ToString() != player.State.CurrentValue.ToString())
                 throw new Exception("Animation out of sync");
             if (player.State.CurrentValue == Motion.Fall) fell = true;
+            if (frame > 5 && (p2.Position.X != 745 || p2.Facing != -1 || !p2Pose.FlipH ||
+                p2.State.CurrentValue != Motion.Idle || p2Pose.Rotation != 0 || p2Pose.SelfModulate != Colors.White))
+                throw new Exception("P2 moved, turned or reacted");
             switch (++frame)
             {
                 case 5:
@@ -76,7 +83,7 @@ public partial class Smoke : Node
                     Input.ActionPress("attack");
                     break;
                 case 210:
-                    Check(dummy.Hp.CurrentValue == 100, "out of range misses");
+                    Check(p2.Hp.CurrentValue == 100, "out of range misses");
                     Input.ActionRelease("attack");
                     player.Position = new Vector2(535, 626);
                     break;
@@ -84,13 +91,17 @@ public partial class Smoke : Node
                     Input.ActionPress("attack");
                     break;
                 case 223:
-                    Check(dummy.Hp.CurrentValue == 100 && pose.Animation == "Tail", "eight startup frames");
+                    Check(p2.Hp.CurrentValue == 100 && pose.Animation == "Tail", "eight startup frames");
                     break;
                 case 224:
-                    Check(dummy.Hp.CurrentValue == 80 && hpChanges == 1, "single hit on frame nine");
+                    Check(p2.Hp.CurrentValue == 80 && hpChanges == 1, "single hit on frame nine");
+                    break;
+                case 230:
+                    Check(bars.P2Trail == 100 && player.Hp.CurrentValue == 100, "delayed trail and no self-hit");
                     break;
                 case 270:
-                    Check(dummy.Hp.CurrentValue == 80 && player.State.CurrentValue == Motion.Idle, "held attack does not repeat");
+                    Check(bars.P2Trail == 80, "trail caught up");
+                    Check(p2.Hp.CurrentValue == 80 && player.State.CurrentValue == Motion.Idle, "held attack does not repeat");
                     Input.ActionRelease("attack");
                     Input.ActionPress("left");
                     break;
@@ -99,7 +110,7 @@ public partial class Smoke : Node
                     Input.ActionPress("attack");
                     break;
                 case 301:
-                    Check(dummy.Hp.CurrentValue == 80, "facing away misses");
+                    Check(p2.Hp.CurrentValue == 80, "facing away misses");
                     Input.ActionRelease("attack");
                     player.Position = new Vector2(930, 626);
                     break;
@@ -110,10 +121,21 @@ public partial class Smoke : Node
                     Input.ActionRelease("attack");
                     break;
                 case 410:
-                    Check(dummy.Hp.CurrentValue == 0 && hpChanges == 5, "left attacks and zero HP");
+                    for (int i = 0; i < 5; i++) player.TakeHit();
+                    Check(player.Hp.CurrentValue == 0 && bars.P1Trail == 100, "P1 damage trail");
+                    Check(p2.Hp.CurrentValue == 0 && hpChanges == 5, "left attacks and zero HP");
+                    break;
+                case 499:
+                    Check(player.Hp.CurrentValue == 0 && bars.P1Trail == 0, "P1 waits for refill");
                     break;
                 case 500:
-                    Check(dummy.Hp.CurrentValue == 100 && hpChanges == 6 && player.Hp.CurrentValue == 100, "dummy refill");
+                    Check(bars.P1Trail == 100 && bars.P2Trail == 100, "refill snaps both trails");
+                    Check(p2.Hp.CurrentValue == 100 && hpChanges == 6 && player.Hp.CurrentValue == 100, "p2 refill");
+                    GetNode<Court>("Court").IsTraining = false;
+                    for (int i = 0; i < 5; i++) p2.TakeHit();
+                    break;
+                case 600:
+                    Check(p2.Hp.CurrentValue == 0, "no refill outside training");
                     GetTree().Quit();
                     break;
             }

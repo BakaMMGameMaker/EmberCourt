@@ -1,4 +1,5 @@
 using Godot;
+using R3;
 
 public partial class Court : Node2D
 {
@@ -7,7 +8,7 @@ public partial class Court : Node2D
     readonly SystemFont font = new() { FontNames = ["Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC"], FontWeight = 600 };
     readonly SystemFont title = new() { FontNames = ["KaiTi","STKaiti","Microsoft YaHei"], FontWeight = 700 };
     static readonly Color Gold = new("ffe1aa");
-    Pose dummy = null!;
+    [Export] public bool IsTraining { get; set; }
     float time;
 
     public override void _Ready()
@@ -16,9 +17,20 @@ public partial class Court : Node2D
         hud = GetNode<Node2D>("Hud");
         shadow = GetNode<Node2D>("Shadow");
         hud.Draw += Paint;
-        dummy = GetNode<Pose>("Dummy/Pose");
+        WatchHealth(hero);
+        WatchHealth(GetNode<Fighter>("P2"));
         DrawShadow(shadow);
-        DrawShadow(GetNode<Node2D>("DummyShadow"));
+        DrawShadow(GetNode<Node2D>("P2Shadow"));
+    }
+
+    void WatchHealth(Fighter fighter)
+    {
+        fighter.Hp.Where(hp => IsTraining && hp == 0)
+            .DelayFrame(90, GodotFrameProvider.PhysicsProcess)
+            .Subscribe(_ =>
+            {
+                if (IsTraining && fighter.Hp.CurrentValue == 0) fighter.Refill();
+            }).AddTo(this);
     }
 
     static void DrawShadow(Node2D shadow)
@@ -32,7 +44,6 @@ public partial class Court : Node2D
 
     public override void _Process(double delta)
     {
-        dummy.FlipH = hero.Position.X < dummy.GetParent<Fighter>().Position.X;
         time += (float)delta;
         shadow.Position = shadow.Position with { X = hero.Position.X };
         shadow.Scale = Vector2.One * Mathf.Clamp(1-(626-hero.Position.Y)/360, .45f,1);

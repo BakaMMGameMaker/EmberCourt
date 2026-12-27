@@ -10,17 +10,11 @@ A / D 或左右方向键移动，K 或空格跳跃，J 地面尾击，R 重载�
 2. Scripts/Fighter.cs 由 Godot 调用 _PhysicsProcess。跳跃输入保留 6 个物理帧，脚下有地面才起跳。选中 Court.tscn 的 Dragon 可以调 Speed、Gravity 和 JumpSpeed。
 3. MoveAndSlide 后，用 IsOnFloor() 选择地面或空中的判断逻辑。地面看左右输入，空中看垂直速度。ReactiveProperty 只在动作值变化时通知已有订阅者。
 4. Scripts/Pose.cs 在 _EnterTree 订阅角色状态，立即播放当前动作。AddTo(this) 在 TreeExited 释放订阅。Scripts/Court.cs 用 _Process 更新飘花和影子。
-5. R3 核心包版本为 1.3.1。适配层来自 Cysharp/R3 的 a8d5fb3。保留了自动加载的帧调度器供以后使用，当前移动逻辑不依赖它。
-
-## 沿着一次尾击读代码
-
-1. 开局直接按 J。Scripts/Fighter.cs 在地面进入 Motion.Tail，锁定朝向。每次按键仅出一招，60 Hz 下共 28 帧，前 8 帧蓄力，第 9 帧向前查询 210 × 44 像素的矩形，只检测第 2 物理层的木桩。Court.tscn 的 Tail 动画时长按 8、6、6、8 帧配置。
-2. TakeHit 扣除 20 HP。木桩不反击，打空血量后约 1.5 秒自动恢复。R 可立即重置。
-3. Scripts/LifeBars.cs 订阅只读 Hp，首次订阅就拿到当前值。Scripts/Pose.cs 用 Skip(1) 跳过初始血量，掉血时闪白并后仰。两处订阅都随节点离树释放。
+5. R3 核心包版本为 1.3.1。适配层来自 Cysharp/R3 的 a8d5fb3。Court 使用物理帧调度器处理演练关回血。启用 IsTraining 时，双方各自在血量归零 90 帧后回满。
 
 ## 验证
 
-在本目录打开 PowerShell，构建和导入后运行以下命令。Smoke.tscn 用模拟动作检查移动、起跳、落地、边界、节点复用、攻击命中与血量变化。正常输出 17 个 PASS。
+在本目录打开 PowerShell，构建和导入后运行以下命令。Smoke.tscn 用模拟动作检查移动、起跳、落地、边界、节点复用、攻击命中与血量变化。正常输出 23 个 PASS。
 
 ~~~powershell
 & ..\Godot_v4.8-stable_mono_win64\Godot_v4.8-stable_mono_win64_console.exe --headless --fixed-fps 60 res://Smoke.tscn

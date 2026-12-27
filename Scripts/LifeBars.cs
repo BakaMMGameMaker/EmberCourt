@@ -4,43 +4,57 @@ using R3;
 public partial class LifeBars : Node2D
 {
     readonly SystemFont font = new() { FontNames = ["Microsoft YaHei UI", "Microsoft YaHei"], FontWeight = 650 };
-    int p1, p2;
-    float trail = Fighter.MaxHp;
-    Tween? drain;
+    sealed class BarState
+    {
+        public int Hp;
+        public float Trail;
+        public Tween? Drain;
+    }
+
+    readonly BarState p1 = new(), p2 = new();
+    internal float P1Trail => p1.Trail;
+    internal float P2Trail => p2.Trail;
 
     public override void _Ready()
     {
-        GetNode<Fighter>("../Dragon").Hp.Subscribe(value =>
-        {
-            p1 = value;
-            QueueRedraw();
-        }).AddTo(this);
+        Bind(GetNode<Fighter>("../Dragon"), p1);
+        Bind(GetNode<Fighter>("../P2"), p2);
+    }
 
-        GetNode<Fighter>("../Dummy").Hp.Subscribe(value =>
+    void Bind(Fighter fighter, BarState bar)
+    {
+        bar.Trail = bar.Hp = fighter.Hp.CurrentValue;
+        fighter.Hp.Pairwise().Subscribe(pair =>
         {
-            p2 = value;
+            bar.Hp = pair.Current;
+            bar.Drain?.Kill();
             QueueRedraw();
-            drain?.Kill();
-            if (value == Fighter.MaxHp)
+            if (pair.Current >= pair.Previous)
             {
-                trail = value;
+                bar.Trail = pair.Current;
+                bar.Drain = null;
                 return;
             }
-            // 红色残影稍晚追上真实血量。
-            drain = CreateTween();
-            drain.TweenInterval(.18);
-            drain.TweenMethod(Callable.From<float>(v => { trail = v; QueueRedraw(); }), trail, (float)value, .3);
+
+            // 连击时从残影当前位置继续，保留还没追完的部分。
+            bar.Drain = CreateTween();
+            bar.Drain.TweenInterval(.18);
+            bar.Drain.TweenMethod(Callable.From<float>(v =>
+            {
+                bar.Trail = v;
+                QueueRedraw();
+            }), bar.Trail, (float)pair.Current, .3);
         }).AddTo(this);
     }
 
     public override void _Draw()
     {
-        Bar(36, 1, p1, p1, new Color("77ece9"));
-        Bar(1244, -1, p2, trail, new Color("ff89ae"));
+        Bar(36, 1, p1.Hp, p1.Trail, new Color("77ece9"));
+        Bar(1244, -1, p2.Hp, p2.Trail, new Color("ff89ae"));
         Caption(40, "P1   白龙姬");
         Caption(1120, "龙娘木桩   P2");
-        Caption(417, $"{p1} / {Fighter.MaxHp}");
-        Caption(786, $"{p2} / {Fighter.MaxHp}");
+        Caption(417, $"{p1.Hp} / {Fighter.MaxHp}");
+        Caption(786, $"{p2.Hp} / {Fighter.MaxHp}");
     }
 
     void Caption(int x, string text)

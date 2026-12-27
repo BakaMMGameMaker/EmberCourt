@@ -11,7 +11,8 @@ public partial class Fighter : CharacterBody2D
 
     readonly ReactiveProperty<Motion> motion = new(Motion.Idle);
     public ReadOnlyReactiveProperty<Motion> State => motion;
-    [Export] public bool IsDummy { get; set; }
+    [Export] public bool InputEnabled { get; set; } = true;
+    [Export] public bool StartFacingLeft { get; set; }
     public const int MaxHp = 100;
     readonly ReactiveProperty<int> hp = new(MaxHp);
     public ReadOnlyReactiveProperty<int> Hp => hp;
@@ -19,27 +20,21 @@ public partial class Fighter : CharacterBody2D
 
     int jumpBuffer;
     int attackFrame;
-    int refillFrames;
     readonly RectangleShape2D tail = new() { Size = new Vector2(210, 44) };
+
+    public override void _Ready() => Facing = StartFacingLeft ? -1 : 1;
 
     public override void _PhysicsProcess(double delta)
     {
-        if (IsDummy)
-        {
-            if (refillFrames > 0 && --refillFrames == 0)
-                hp.Value = MaxHp;
-            return;
-        }
-
         if (attackFrame > 0)
         {
             AdvanceTail();
             return;
         }
 
-        float axis = Input.GetAxis("left", "right");
+        float axis = InputEnabled ? Input.GetAxis("left", "right") : 0;
         if (axis != 0) Facing = Mathf.Sign(axis);
-        if (IsOnFloor() && Input.IsActionJustPressed("attack"))
+        if (InputEnabled && IsOnFloor() && Input.IsActionJustPressed("attack"))
         {
             jumpBuffer = 0;
             Velocity = Vector2.Zero;
@@ -48,7 +43,7 @@ public partial class Fighter : CharacterBody2D
             return;
         }
 
-        if (Input.IsActionJustPressed("jump")) jumpBuffer = 6;
+        if (InputEnabled && Input.IsActionJustPressed("jump")) jumpBuffer = 6;
 
         float y = Velocity.Y + Gravity * (float)delta;
         if (IsOnFloor() && jumpBuffer > 0)
@@ -78,7 +73,8 @@ public partial class Fighter : CharacterBody2D
             {
                 Shape = tail,
                 Transform = new Transform2D(0, center),
-                CollisionMask = 2 // 木桩所在的物理层
+                CollisionMask = 2,
+                Exclude = [GetRid()]
             };
             foreach (var hit in GetWorld2D().DirectSpaceState.IntersectShape(query))
             {
@@ -93,10 +89,11 @@ public partial class Fighter : CharacterBody2D
         }
     }
 
-    void TakeHit()
+    internal void TakeHit()
     {
         if (hp.Value == 0) return;
         hp.Value = Mathf.Max(0, hp.Value - 20);
-        if (hp.Value == 0 && IsDummy) refillFrames = 90;
     }
+
+    internal void Refill() => hp.Value = MaxHp;
 }
