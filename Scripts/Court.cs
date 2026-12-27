@@ -77,6 +77,6 @@ public partial class Court : Node2D
         hud.DrawSetTransform(Vector2.Zero);
         Write("醋意燎原",568,55,36,Gold,true);
         Write("月下演武",604,84,17,Colors.White);
-        Write("A   D    移动      /      J    甩尾      /      K   或   空格    跳跃      /      R    重置",347,692,18,Gold);
+        Write("A   D    移动      /      J × 2    甩尾接高踢      /      K   或   空格    跳跃      /      R    重置",307,692,18,Gold);
     }
 }

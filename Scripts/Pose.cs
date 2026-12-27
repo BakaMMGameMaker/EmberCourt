@@ -15,6 +15,7 @@ public partial class Pose : AnimatedSprite2D
     void PlayMotion(Motion motion)
     {
         // 动画名和枚举同名。帧顺序和速度都在编辑器的 SpriteFrames 里。
+        if (motion == Motion.Hurt) Stop();
         Play(motion.ToString());
         idleTime = 0;
         Position = Vector2.Zero;

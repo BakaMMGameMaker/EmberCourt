@@ -38,8 +38,8 @@ public partial class Smoke : Node
                 throw new Exception("Animation out of sync");
             if (player.State.CurrentValue == Motion.Fall) fell = true;
             if (frame > 5 && (p2.Position.X != 745 || p2.Facing != -1 || !p2Pose.FlipH ||
-                p2.State.CurrentValue != Motion.Idle || p2Pose.Rotation != 0 || p2Pose.SelfModulate != Colors.White))
-                throw new Exception("P2 moved, turned or reacted");
+                p2.State.CurrentValue is not (Motion.Idle or Motion.Hurt) || p2Pose.Rotation != 0 || p2Pose.SelfModulate != Colors.White))
+                throw new Exception("P2 moved, turned or used input");
             switch (++frame)
             {
                 case 5:
@@ -136,6 +136,58 @@ public partial class Smoke : Node
                     break;
                 case 600:
                     Check(p2.Hp.CurrentValue == 0, "no refill outside training");
+                    p2.Refill();
+                    player.Position = new Vector2(535, 626);
+                    Input.ActionPress("right");
+                    break;
+                case 601:
+                    Input.ActionRelease("right");
+                    player.Position = new Vector2(535, 626);
+                    Input.ActionPress("attack");
+                    break;
+                case 604: Input.ActionRelease("attack"); break;
+                case 607: Input.ActionPress("attack"); break;
+                case 610:
+                    Check(p2.Hp.CurrentValue == 80 && p2Pose.Animation == "Hurt", "tail starts hurt");
+                    break;
+                case 619:
+                    Check(pose.Animation == "Kick" && Mathf.IsEqualApprox(player.Position.X, 575), "front foot pivot");
+                    break;
+                case 624:
+                    Check(p2.Hp.CurrentValue == 80, "kick startup");
+                    break;
+                case 625:
+                    Check(p2.Hp.CurrentValue == 50 && p2Pose.Animation == "Hurt" && p2Pose.Frame == 0, "kick restarts hurt");
+                    break;
+                case 650:
+                    Check(p2.Hp.CurrentValue == 50 && p2Pose.Animation == "Idle" && pose.Animation == "Idle", "combo ends and hurt recovers");
+                    Input.ActionRelease("attack");
+                    player.Position = new Vector2(955, 626);
+                    Input.ActionPress("left");
+                    break;
+                case 651:
+                    Input.ActionRelease("left");
+                    player.Position = new Vector2(955, 626);
+                    Input.ActionPress("attack");
+                    break;
+                case 654: Input.ActionRelease("attack"); break;
+                case 663: Input.ActionPress("attack"); break;
+                case 675:
+                    Check(p2.Hp.CurrentValue == 0 && player.Position.X == 915, "mirrored combo");
+                    Input.ActionRelease("attack");
+                    break;
+                case 700:
+                    Input.ActionPress("attack");
+                    break;
+                case 703: Input.ActionRelease("attack"); break;
+                case 705: Input.ActionPress("attack"); break;
+                case 707:
+                    player.TakeHit();
+                    Input.ActionRelease("attack");
+                    Check(pose.Animation == "Hurt", "P1 hurt interrupts tail");
+                    break;
+                case 728:
+                    Check(pose.Animation == "Idle" && player.Position.X == 915, "hurt clears buffered kick");
                     GetTree().Quit();
                     break;
             }
